@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#1b1021">
-  <meta name="description" content="Um joguinho e uma surpresa só pra você.">
+  <meta name="description" content="Pegue o coração e abra três envelopes do Correio da Saudade.">
   <title>Latter • Pega esse coração!</title>
   <link rel="icon" href="./assets/flecha.png">
-  <link rel="stylesheet" href="./style.css?v=2">
-  <script src="./game.js?v=3" defer></script>
+  <link rel="stylesheet" href="./style.css?v=3">
+  <script src="./game.js?v=4" defer></script>
 </head>
 <body>
   <main class="shell">
@@ -20,7 +20,7 @@
 
     <section class="intro" aria-labelledby="title">
       <h1 id="title">Pega esse <em>coração!</em></h1>
-      <p>Se conseguir pegar, tem uma surpresa te esperando.</p>
+      <p>Pegue o coração pra liberar três envelopes.</p>
     </section>
 
     <section class="game" aria-label="Jogo do coração">
@@ -56,10 +56,16 @@
           <h2 id="prize-title">Pegou, meu bem!</h2>
           <p id="result"></p>
           <p class="round-note" id="round-note"></p>
-          <button class="gift" id="gift" type="button" aria-label="Abrir o presente">
-            <span class="gift-box" aria-hidden="true"><i class="gift-bow"></i><i class="gift-lid"></i></span>
-          </button>
-          <p class="gift-caption" aria-hidden="true">Toque pra abrir</p>
+          <div class="prize-actions">
+            <button class="prize-action" id="new-envelope" type="button" aria-controls="mail-dialog" hidden>
+              <span class="envelope envelope-large" aria-hidden="true"></span>
+              <span>Abrir envelope</span>
+            </button>
+            <button class="prize-action gift" id="gift" type="button" aria-controls="gate">
+              <span class="gift-box" aria-hidden="true"><i class="gift-bow"></i><i class="gift-lid"></i></span>
+              <span>Abrir o presente</span>
+            </button>
+          </div>
         </section>
 
         <section class="gate" id="gate" aria-labelledby="gate-title" hidden>
@@ -95,6 +101,38 @@
         <button class="action" id="replay" type="button" hidden><span aria-hidden="true">↻</span> Jogar de novo</button>
       </div>
     </section>
+
+    <section class="mailbox" aria-labelledby="mailbox-title">
+      <div class="mailbox-heading">
+        <h2 id="mailbox-title">Correio da Saudade</h2>
+        <p id="mail-count">0 de 3 liberados</p>
+      </div>
+      <ul class="mail-list" id="mail-list">
+        <li><button class="mail-item" type="button" aria-controls="mail-dialog" disabled><span class="envelope" aria-hidden="true"></span><span>Pra rir</span><small>Selado</small></button></li>
+        <li><button class="mail-item" type="button" aria-controls="mail-dialog" disabled><span class="envelope" aria-hidden="true"></span><span>Um recado</span><small>Selado</small></button></li>
+        <li><button class="mail-item" type="button" aria-controls="mail-dialog" disabled><span class="envelope" aria-hidden="true"></span><span>Um convite</span><small>Selado</small></button></li>
+      </ul>
+    </section>
+
+    <dialog class="mail-dialog" id="mail-dialog" aria-labelledby="mail-title-1">
+      <div class="mail-sheet">
+        <button class="mail-close" id="mail-close" type="button" aria-label="Fechar envelope">×</button>
+        <span class="stamp" aria-hidden="true">♥</span>
+        <article class="letter mail-letter" hidden>
+          <h2 id="mail-title-1" tabindex="-1">A suspeita do coração</h2>
+          <p>Suspeito que esse coração tá fugindo só pra ganhar mais um pouquinho da sua atenção. Eu até entendo.</p>
+        </article>
+        <article class="letter mail-letter" hidden>
+          <h2 id="mail-title-2" tabindex="-1">Um recadinho</h2>
+          <p>Oi, meu bem. Só passei pra te dizer que até um dia comum fica mais gostoso quando tô com você. Um beijo.</p>
+        </article>
+        <article class="letter mail-letter" hidden>
+          <h2 id="mail-title-3" tabindex="-1">Café comigo?</h2>
+          <p>Que tal um café e um passeio sem pressa? Você escolhe o dia. Eu quero ouvir como foi a sua semana e te ver sorrir de perto.</p>
+        </article>
+        <button class="action" id="mail-next" type="button">Caçar o próximo coração</button>
+      </div>
+    </dialog>
 
     <footer><span aria-hidden="true">✧</span> Feito com carinho, só pra te ver sorrir. <span aria-hidden="true">✧</span></footer>
     <p class="sr-only" id="announcement" role="status"></p>

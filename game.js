@@ -14,6 +14,12 @@ const nearMiss = document.querySelector('#near-miss');
 const prize = document.querySelector('#prize');
 const result = document.querySelector('#result');
 const roundNote = document.querySelector('#round-note');
+const newEnvelope = document.querySelector('#new-envelope');
+const mailButtons = [...document.querySelectorAll('#mail-list button')];
+const mailCount = document.querySelector('#mail-count');
+const mailDialog = document.querySelector('#mail-dialog');
+const mailLetters = [...mailDialog.querySelectorAll('article')];
+const mailNext = document.querySelector('#mail-next');
 const gift = document.querySelector('#gift');
 const gate = document.querySelector('#gate');
 const unlock = document.querySelector('#unlock');
@@ -54,6 +60,7 @@ try {
 }
 
 let round = 0;
+let delivered = 0;
 let frame = 0;
 let roundStart = 0;
 let previousFrame = 0;
@@ -92,6 +99,26 @@ function updateTimer(milliseconds) {
 
 function updateRecord() {
   record.textContent = best === null ? '—' : formatTime(best);
+}
+
+function updateMailbox() {
+  mailCount.textContent = `${delivered} de ${mailButtons.length} liberados`;
+  mailButtons.forEach((button, index) => {
+    const locked = index >= delivered;
+    button.disabled = playing || locked;
+    button.dataset.locked = String(locked);
+    button.querySelector('small').textContent = locked ? 'Selado' : 'Pra ler';
+  });
+}
+
+function openEnvelope(index) {
+  if (playing || index < 0 || index >= delivered || mailDialog.open) return;
+  mailLetters.forEach((letter, letterIndex) => { letter.hidden = letterIndex !== index; });
+  const heading = mailLetters[index].querySelector('h2');
+  mailDialog.setAttribute('aria-labelledby', heading.id);
+  mailNext.hidden = delivered === mailButtons.length || replay.hidden || replay.disabled;
+  mailDialog.showModal();
+  heading.focus({ preventScroll: true });
 }
 
 function bound(value, low, high) {
@@ -178,7 +205,7 @@ function animate(now) {
 }
 
 function beginRound(event) {
-  if (playing) return;
+  if (playing || replay.disabled) return;
   round += 1;
   playing = true;
   keyboardMode = event.detail === 0;
@@ -192,11 +219,13 @@ function beginRound(event) {
   stageLabel.textContent = roundMessages[(round - 1) % roundMessages.length];
   announcement.textContent = `Rodada ${round}. ${stageLabel.textContent}`;
   updateTimer(0);
+  updateMailbox();
 
   start.hidden = true;
   replay.hidden = true;
   assist.hidden = true;
   prize.hidden = true;
+  gate.hidden = true;
   reveal.hidden = true;
   for (const photo of photos) {
     if (!photo.hasAttribute('src')) continue;
@@ -224,6 +253,7 @@ function beginRound(event) {
   drawAim();
 
   arena.tabIndex = 0;
+  arena.scrollIntoView({ block: 'nearest' });
   arena.focus({ preventScroll: true });
   roundStart = performance.now();
   previousFrame = roundStart;
@@ -296,20 +326,31 @@ function catchHeart() {
   const status = assisted ? 'Com ajudinha' : newRecord ? 'Novo recorde!' : '';
   result.textContent = [formatTime(elapsed), status].filter(Boolean).join(' · ');
   roundNote.textContent = catchMessages[(round - 1) % catchMessages.length];
-  announcement.textContent = `Você pegou em ${formatTime(elapsed)}. ${newRecord ? 'Novo recorde!' : ''}`;
+  const hasNewMail = delivered < mailButtons.length;
+  if (hasNewMail) delivered += 1;
+  updateMailbox();
+  newEnvelope.hidden = !hasNewMail;
+  announcement.textContent = [
+    `Você pegou em ${formatTime(elapsed)}.`,
+    newRecord ? 'Novo recorde!' : '',
+    hasNewMail ? 'Tem um envelope novo pra você.' : '',
+  ].filter(Boolean).join(' ');
   prize.hidden = false;
+  replay.hidden = false;
   celebrate(x, y);
-  gift.focus({ preventScroll: true });
+  (hasNewMail ? newEnvelope : gift).focus({ preventScroll: true });
 }
 
 function openGift() {
   if (opening) return;
   opening = true;
+  replay.hidden = true;
   gift.classList.add('is-opening');
   gift.setAttribute('aria-disabled', 'true');
   window.setTimeout(() => {
     prize.hidden = true;
     gate.hidden = false;
+    replay.hidden = false;
     arena.dataset.state = 'locked';
     stageLabel.textContent = 'Só pra você';
     unlock.reset();
@@ -362,6 +403,7 @@ async function unlockGift(event) {
   const button = event.currentTarget.querySelector('button');
   if (button.disabled) return;
   button.disabled = true;
+  replay.disabled = true;
   firstName.readOnly = true;
   firstName.removeAttribute('aria-invalid');
   unlockStatus.textContent = 'Abrindo o presente…';
@@ -388,6 +430,7 @@ async function unlockGift(event) {
     unlockStatus.textContent = 'Não consegui abrir o presente agora. Tenta de novo em instantes.';
   } finally {
     button.disabled = false;
+    replay.disabled = false;
     firstName.readOnly = false;
     if (!gate.hidden) firstName.focus();
   }
@@ -396,6 +439,15 @@ async function unlockGift(event) {
 start.addEventListener('click', beginRound);
 replay.addEventListener('click', beginRound);
 assist.addEventListener('click', slowHeart);
+newEnvelope.addEventListener('click', () => openEnvelope(delivered - 1));
+mailButtons.forEach((button, index) => {
+  button.addEventListener('click', () => openEnvelope(index));
+});
+document.querySelector('#mail-close').addEventListener('click', () => mailDialog.close());
+mailNext.addEventListener('click', event => {
+  mailDialog.close();
+  if (!replay.hidden) beginRound(event);
+});
 gift.addEventListener('click', openGift);
 unlock.addEventListener('submit', unlockGift);
 heart.addEventListener('pointerdown', (event) => {
@@ -451,3 +503,4 @@ new ResizeObserver(() => {
 }).observe(arena);
 
 updateRecord();
+updateMailbox();
