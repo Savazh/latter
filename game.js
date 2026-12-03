@@ -63,6 +63,7 @@ let pauseUntil = 0;
 let nearMissTimeout = 0;
 let opening = false;
 let assisted = false;
+let touchRound = false;
 let keyboardMode = false;
 let playing = false;
 let shownTick = -1;
@@ -115,19 +116,21 @@ function drawHeart() {
 
 function turn(elapsed) {
   const angle = Math.random() * Math.PI * 2;
-  const pace = Math.min(Math.hypot(width, height) * 0.7, 670);
+  const diagonal = Math.hypot(width, height);
+  const pace = touchRound ? Math.min(diagonal * 1.4, 1160) : Math.min(diagonal * 0.7, 670);
   const slowdown = Math.min(elapsed / 20000, 0.56);
   const speed = pace * (0.81 + Math.random() * 0.42 - slowdown);
   vx = Math.cos(angle) * speed;
   vy = Math.sin(angle) * speed;
-  nextTurn = elapsed + 210 + Math.random() * 370;
+  const randomTurn = Math.random();
+  nextTurn = elapsed + (touchRound ? 170 + randomTurn * 250 : 210 + randomTurn * 370);
 }
 
 function resting(elapsed) {
-  if (!touchScreen.matches) return false;
+  if (!touchRound) return false;
   if (elapsed >= nextPause) {
-    pauseUntil = elapsed + 250;
-    nextPause = elapsed + 2600 + Math.random() * 850;
+    pauseUntil = elapsed + 150;
+    nextPause = elapsed + 3200 + Math.random() * 900;
   }
   return elapsed < pauseUntil;
 }
@@ -151,7 +154,8 @@ function animate(now) {
     }
   } else if (!resting(elapsed)) {
     if (elapsed >= nextTurn) turn(elapsed);
-    const movement = step * (assisted ? 0.55 : 1);
+    const helpMultiplier = touchRound ? 0.4 : 0.55;
+    const movement = assisted ? step * helpMultiplier : step;
     x += vx * movement;
     y += vy * movement;
     if (x < inset || x > width - inset) vx *= -1;
@@ -180,7 +184,8 @@ function beginRound(event) {
   keyboardMode = event.detail === 0;
   opening = false;
   assisted = false;
-  nextPause = 2300;
+  touchRound = touchScreen.matches || event.pointerType === 'touch';
+  nextPause = 5200;
   pauseUntil = 0;
   heldKeys.clear();
   roundNumber.textContent = String(round).padStart(2, '0');
@@ -208,6 +213,11 @@ function beginRound(event) {
   measureArena();
   x = width / 2;
   y = height / 2;
+  if (touchRound) {
+    const angle = Math.random() * Math.PI * 2;
+    x += Math.cos(angle) * (width / 2 - inset) * 0.65;
+    y += Math.sin(angle) * (height / 2 - inset) * 0.65;
+  }
   arrowX = width / 2;
   arrowY = height * 0.78;
   drawHeart();
