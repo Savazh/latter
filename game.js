@@ -7,9 +7,11 @@ const timer = document.querySelector('#timer');
 const record = document.querySelector('#record');
 const roundNumber = document.querySelector('#round');
 const stageLabel = document.querySelector('#stage-label');
+const difficulty = document.querySelector('#difficulty');
 const start = document.querySelector('#start');
 const replay = document.querySelector('#replay');
 const assist = document.querySelector('#assist');
+const stop = document.querySelector('#stop');
 const nearMiss = document.querySelector('#near-miss');
 const prize = document.querySelector('#prize');
 const result = document.querySelector('#result');
@@ -20,6 +22,12 @@ const mailCount = document.querySelector('#mail-count');
 const mailDialog = document.querySelector('#mail-dialog');
 const mailLetters = [...mailDialog.querySelectorAll('article')];
 const mailNext = document.querySelector('#mail-next');
+const mailPostcard = document.querySelector('#mail-postcard');
+const readNote = document.querySelector('#read-note');
+const postcard = document.querySelector('#postcard');
+const postcardStatus = document.querySelector('#postcard-status');
+const grandGift = document.querySelector('#grand-gift');
+const giftStatus = document.querySelector('#gift-status');
 const gift = document.querySelector('#gift');
 const gate = document.querySelector('#gate');
 const unlock = document.querySelector('#unlock');
@@ -32,6 +40,7 @@ const confetti = document.querySelector('#confetti');
 const announcement = document.querySelector('#announcement');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const touchScreen = matchMedia('(pointer: coarse)');
+const speech = window.speechSynthesis;
 const localeTime = new Intl.NumberFormat('pt-BR', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
@@ -49,18 +58,14 @@ const catchMessages = [
   'Esse coração corre depressa, mas você pegou direitinho.',
 ];
 const colors = ['#ff83ab', '#ffcfe1', '#ffd89e', '#d997ff', '#fff2dd'];
-const recordKey = 'latter-record-v1';
+const recordKeys = { manso: 'latter-record-manso-v1', fugitivo: 'latter-record-v1' };
+const progressKey = 'latter-mail-v1';
+const progress = { delivered: 0, opened: 0, grand: false };
+const allLetters = (1 << mailButtons.length) - 1;
+const best = { manso: null, fugitivo: null };
 
-let best = null;
-try {
-  const saved = Number(localStorage.getItem(recordKey));
-  if (saved > 0 && Number.isFinite(saved)) best = saved;
-} catch {
-  // Keep the round playable when browser storage is disabled.
-}
-
+let mode = difficulty.querySelector('input:checked').value;
 let round = 0;
-let delivered = 0;
 let frame = 0;
 let roundStart = 0;
 let previousFrame = 0;
@@ -84,6 +89,7 @@ let width = 0;
 let height = 0;
 let inset = 0;
 let encryptedPhotos = null;
+let reading = null;
 const heldKeys = new Set();
 
 function formatTime(milliseconds) {
@@ -98,27 +104,110 @@ function updateTimer(milliseconds) {
 }
 
 function updateRecord() {
-  record.textContent = best === null ? '—' : formatTime(best);
+  try {
+    const saved = Number(localStorage.getItem(recordKeys[mode]));
+    if (saved > 0 && Number.isFinite(saved)) best[mode] = Math.min(best[mode] ?? Infinity, saved);
+  } catch {
+    // The current session still has a record.
+  }
+  record.textContent = best[mode] === null ? '—' : formatTime(best[mode]);
+}
+
+function readProgress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(progressKey));
+    if (!saved) return;
+    if (Number.isInteger(saved.delivered)) {
+      progress.delivered = Math.max(progress.delivered, Math.min(saved.delivered, mailButtons.length));
+    }
+    if (Number.isInteger(saved.opened) && saved.opened >= 0) {
+      progress.opened |= saved.opened & ((1 << progress.delivered) - 1);
+    }
+    progress.grand ||= saved.grand === true;
+  } catch {
+    // The mail collection remains available for this visit.
+  }
+}
+
+function saveProgress() {
+  try {
+    readProgress();
+    localStorage.setItem(progressKey, JSON.stringify(progress));
+  } catch {
+    // The mail collection remains available for this visit.
+  }
 }
 
 function updateMailbox() {
-  mailCount.textContent = `${delivered} de ${mailButtons.length} liberados`;
+  mailCount.textContent = `${progress.delivered} de ${mailButtons.length} liberados`;
   mailButtons.forEach((button, index) => {
-    const locked = index >= delivered;
+    const locked = index >= progress.delivered;
     button.disabled = playing || locked;
     button.dataset.locked = String(locked);
-    button.querySelector('small').textContent = locked ? 'Selado' : 'Pra ler';
+    const opened = Boolean(progress.opened & (1 << index));
+    button.querySelector('small').textContent = locked ? 'Selado' : opened ? 'Lido' : 'Pra ler';
   });
+  const completed = progress.opened === allLetters;
+  postcard.disabled = playing || !completed;
+  postcardStatus.textContent = completed ? 'Disponível' : 'Leia os três envelopes';
+  grandGift.disabled = playing || opening || !progress.grand;
+  giftStatus.textContent = progress.grand ? opening ? 'Na área do jogo' : 'Disponível' : 'Pegue o Coração Fugitivo';
 }
 
 function openEnvelope(index) {
-  if (playing || index < 0 || index >= delivered || mailDialog.open) return;
+  if (playing || mailDialog.open || !Number.isInteger(index)) return;
+  readProgress();
+  const isPostcard = index === mailButtons.length;
+  if (isPostcard ? progress.opened !== allLetters : index < 0 || index >= progress.delivered) return;
+  if (!isPostcard) {
+    progress.opened |= 1 << index;
+    saveProgress();
+    updateMailbox();
+  }
   mailLetters.forEach((letter, letterIndex) => { letter.hidden = letterIndex !== index; });
   const heading = mailLetters[index].querySelector('h2');
   mailDialog.setAttribute('aria-labelledby', heading.id);
-  mailNext.hidden = delivered === mailButtons.length || replay.hidden || replay.disabled;
+  mailNext.hidden = progress.delivered === mailButtons.length || replay.hidden || replay.disabled;
+  mailPostcard.hidden = isPostcard || progress.opened !== allLetters;
   mailDialog.showModal();
   heading.focus({ preventScroll: true });
+}
+
+function localPortugueseVoice() {
+  return speech?.getVoices().find(voice => voice.localService && /^pt-BR$/i.test(voice.lang));
+}
+
+function updateReadNote() {
+  readNote.hidden = !localPortugueseVoice();
+}
+
+function stopReading() {
+  if (!reading) return;
+  reading = null;
+  speech.cancel();
+  readNote.textContent = 'Ouvir a leitura';
+}
+
+function readLetter() {
+  if (reading) {
+    stopReading();
+    return;
+  }
+  const voice = localPortugueseVoice();
+  if (!voice) return;
+  const line = new SpeechSynthesisUtterance(document.querySelector('#mail-voice-text').textContent);
+  line.voice = voice;
+  line.lang = 'pt-BR';
+  const finish = () => {
+    if (reading !== line) return;
+    reading = null;
+    readNote.textContent = 'Ouvir a leitura';
+  };
+  line.onend = finish;
+  line.onerror = finish;
+  reading = line;
+  readNote.textContent = 'Parar leitura';
+  speech.speak(line);
 }
 
 function bound(value, low, high) {
@@ -144,20 +233,24 @@ function drawHeart() {
 function turn(elapsed) {
   const angle = Math.random() * Math.PI * 2;
   const diagonal = Math.hypot(width, height);
-  const pace = touchRound ? Math.min(diagonal * 1.4, 1160) : Math.min(diagonal * 0.7, 670);
-  const slowdown = Math.min(elapsed / 20000, 0.56);
-  const speed = pace * (0.81 + Math.random() * 0.42 - slowdown);
+  const hard = mode === 'fugitivo';
+  const pace = hard
+    ? Math.min(diagonal * (touchRound ? 1.95 : 1.16), touchRound ? 1450 : 1260)
+    : Math.min(diagonal * 0.52, 410);
+  const slowdown = Math.min(elapsed / 24000, hard ? 0.32 : 0.48);
+  const variation = Math.random();
+  const speed = pace * (0.82 + variation * (hard ? 0.65 : 0.24) - slowdown);
   vx = Math.cos(angle) * speed;
   vy = Math.sin(angle) * speed;
   const randomTurn = Math.random();
-  nextTurn = elapsed + (touchRound ? 170 + randomTurn * 250 : 210 + randomTurn * 370);
+  nextTurn = elapsed + (hard ? 120 + randomTurn * 245 : 430 + randomTurn * 390);
 }
 
 function resting(elapsed) {
-  if (!touchRound) return false;
+  if (mode === 'fugitivo') return false;
   if (elapsed >= nextPause) {
-    pauseUntil = elapsed + 150;
-    nextPause = elapsed + 3200 + Math.random() * 900;
+    pauseUntil = elapsed + 260;
+    nextPause = elapsed + 2800 + Math.random() * 800;
   }
   return elapsed < pauseUntil;
 }
@@ -167,7 +260,7 @@ function animate(now) {
   const step = Math.min((now - previousFrame) / 1000, 0.033);
   previousFrame = now;
   updateTimer(elapsed);
-  if (!assisted && elapsed >= 15000 && assist.hidden) {
+  if (mode === 'manso' && !assisted && elapsed >= 15000 && assist.hidden) {
     assist.hidden = false;
     announcement.textContent = 'Uma ajudinha está disponível.';
   }
@@ -176,7 +269,7 @@ function animate(now) {
     if (elapsed >= nextTurn) {
       x = inset + Math.random() * (width - inset * 2);
       y = inset + Math.random() * (height - inset * 2);
-      nextTurn = elapsed + (assisted ? 1450 : 850);
+      nextTurn = elapsed + (mode === 'fugitivo' ? 660 : assisted ? 1450 : 1000);
       drawHeart();
     }
   } else if (!resting(elapsed)) {
@@ -212,7 +305,7 @@ function beginRound(event) {
   opening = false;
   assisted = false;
   touchRound = touchScreen.matches || event.pointerType === 'touch';
-  nextPause = 5200;
+  nextPause = 2000;
   pauseUntil = 0;
   heldKeys.clear();
   roundNumber.textContent = String(round).padStart(2, '0');
@@ -224,6 +317,8 @@ function beginRound(event) {
   start.hidden = true;
   replay.hidden = true;
   assist.hidden = true;
+  stop.hidden = false;
+  difficulty.disabled = true;
   prize.hidden = true;
   gate.hidden = true;
   reveal.hidden = true;
@@ -242,7 +337,7 @@ function beginRound(event) {
   measureArena();
   x = width / 2;
   y = height / 2;
-  if (touchRound) {
+  if (mode === 'fugitivo') {
     const angle = Math.random() * Math.PI * 2;
     x += Math.cos(angle) * (width / 2 - inset) * 0.65;
     y += Math.sin(angle) * (height / 2 - inset) * 0.65;
@@ -258,7 +353,7 @@ function beginRound(event) {
   roundStart = performance.now();
   previousFrame = roundStart;
   turn(0);
-  if (reducedMotion.matches) nextTurn = 850;
+  if (reducedMotion.matches) nextTurn = mode === 'fugitivo' ? 660 : 1000;
   frame = requestAnimationFrame(animate);
 }
 
@@ -269,7 +364,7 @@ function showNearMiss() {
 }
 
 function slowHeart() {
-  if (!playing || assisted) return;
+  if (!playing || assisted || mode === 'fugitivo') return;
   assisted = true;
   assist.hidden = true;
   stageLabel.textContent = 'Agora vai, meu bem!';
@@ -297,21 +392,43 @@ function celebrate(originX, originY) {
   confetti.append(pieces);
 }
 
-function catchHeart() {
-  if (!playing) return;
+function finishChase() {
   playing = false;
   cancelAnimationFrame(frame);
   heldKeys.clear();
   window.clearTimeout(nearMissTimeout);
   nearMiss.hidden = true;
   assist.hidden = true;
+  stop.hidden = true;
+  arrow.hidden = true;
+  difficulty.disabled = false;
+  arena.removeAttribute('tabindex');
+}
+
+function stopRound() {
+  if (!playing) return;
+  finishChase();
+  arena.dataset.state = 'ready';
+  heart.removeAttribute('style');
+  heart.disabled = true;
+  stageLabel.textContent = 'Pronta, lindinha?';
+  updateTimer(0);
+  updateMailbox();
+  start.hidden = false;
+  difficulty.querySelector('input:checked').focus();
+}
+
+function catchHeart() {
+  if (!playing) return;
+  finishChase();
   const elapsed = Math.max(1, performance.now() - roundStart);
   updateTimer(elapsed);
-  const newRecord = !assisted && (best === null || elapsed < best);
+  updateRecord();
+  const newRecord = !assisted && (best[mode] === null || elapsed < best[mode]);
   if (newRecord) {
-    best = elapsed;
+    best[mode] = elapsed;
     try {
-      localStorage.setItem(recordKey, String(best));
+      localStorage.setItem(recordKeys[mode], String(elapsed));
     } catch {
       // The current session still has a record.
     }
@@ -319,32 +436,42 @@ function catchHeart() {
   }
 
   arena.dataset.state = 'caught';
-  arena.removeAttribute('tabindex');
   heart.hidden = true;
-  arrow.hidden = true;
   stageLabel.textContent = 'Você pegou!';
   const status = assisted ? 'Com ajudinha' : newRecord ? 'Novo recorde!' : '';
   result.textContent = [formatTime(elapsed), status].filter(Boolean).join(' · ');
   roundNote.textContent = catchMessages[(round - 1) % catchMessages.length];
-  const hasNewMail = delivered < mailButtons.length;
-  if (hasNewMail) delivered += 1;
+  readProgress();
+  const hasNewMail = progress.delivered < mailButtons.length;
+  if (hasNewMail) {
+    newEnvelope.dataset.index = String(progress.delivered);
+    progress.delivered += 1;
+  }
+  const wonGift = mode === 'fugitivo';
+  if (wonGift) progress.grand = true;
+  saveProgress();
   updateMailbox();
   newEnvelope.hidden = !hasNewMail;
+  gift.hidden = !wonGift;
   announcement.textContent = [
     `Você pegou em ${formatTime(elapsed)}.`,
     newRecord ? 'Novo recorde!' : '',
     hasNewMail ? 'Tem um envelope novo pra você.' : '',
+    wonGift ? 'Você ganhou o presente especial.' : '',
   ].filter(Boolean).join(' ');
   prize.hidden = false;
   replay.hidden = false;
   celebrate(x, y);
-  (hasNewMail ? newEnvelope : gift).focus({ preventScroll: true });
+  (hasNewMail ? newEnvelope : wonGift ? gift : replay).focus({ preventScroll: true });
 }
 
 function openGift() {
-  if (opening) return;
+  if (playing || opening || !progress.grand) return;
   opening = true;
+  updateMailbox();
+  start.hidden = true;
   replay.hidden = true;
+  heart.hidden = true;
   gift.classList.add('is-opening');
   gift.setAttribute('aria-disabled', 'true');
   window.setTimeout(() => {
@@ -357,7 +484,7 @@ function openGift() {
     unlockStatus.textContent = '';
     firstName.removeAttribute('aria-invalid');
     firstName.focus();
-  }, reducedMotion.matches ? 0 : 330);
+  }, reducedMotion.matches || prize.hidden ? 0 : 330);
 }
 
 async function decryptPhotos(name) {
@@ -439,16 +566,31 @@ async function unlockGift(event) {
 start.addEventListener('click', beginRound);
 replay.addEventListener('click', beginRound);
 assist.addEventListener('click', slowHeart);
-newEnvelope.addEventListener('click', () => openEnvelope(delivered - 1));
+stop.addEventListener('click', stopRound);
+difficulty.addEventListener('change', event => {
+  mode = event.target.value;
+  arena.dataset.mode = mode;
+  updateRecord();
+});
+newEnvelope.addEventListener('click', () => openEnvelope(Number(newEnvelope.dataset.index)));
 mailButtons.forEach((button, index) => {
   button.addEventListener('click', () => openEnvelope(index));
 });
 document.querySelector('#mail-close').addEventListener('click', () => mailDialog.close());
+mailDialog.addEventListener('close', stopReading);
+readNote.addEventListener('click', readLetter);
+speech?.addEventListener('voiceschanged', updateReadNote);
 mailNext.addEventListener('click', event => {
   mailDialog.close();
   if (!replay.hidden) beginRound(event);
 });
+mailPostcard.addEventListener('click', () => {
+  mailDialog.close();
+  openEnvelope(mailButtons.length);
+});
 gift.addEventListener('click', openGift);
+grandGift.addEventListener('click', openGift);
+postcard.addEventListener('click', () => openEnvelope(mailButtons.length));
 unlock.addEventListener('submit', unlockGift);
 heart.addEventListener('pointerdown', (event) => {
   if (!event.isPrimary || event.button !== 0) return;
@@ -483,6 +625,14 @@ arena.addEventListener('keydown', (event) => {
   }
 });
 window.addEventListener('keyup', (event) => heldKeys.delete(event.key));
+window.addEventListener('storage', event => {
+  if (event.key === progressKey) {
+    readProgress();
+    updateMailbox();
+  } else if (event.key === recordKeys[mode]) {
+    updateRecord();
+  }
+});
 arena.addEventListener('blur', () => heldKeys.clear());
 arena.addEventListener('pointermove', (event) => {
   if (!keyboardMode || event.pointerType !== 'mouse') return;
@@ -503,4 +653,6 @@ new ResizeObserver(() => {
 }).observe(arena);
 
 updateRecord();
+readProgress();
 updateMailbox();
+updateReadNote();

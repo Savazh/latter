@@ -82,6 +82,34 @@ h1 em { color: var(--pink); font-weight: 400; }
   gap: .8rem;
   padding-inline: 1.2rem;
 }
+.difficulty {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .55rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0 .9rem .85rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.difficulty legend { padding: .8rem .9rem .5rem; color: var(--muted); font-size: .86rem; }
+.mode-option {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 3.3rem;
+  padding: .55rem .68rem;
+  border: 1px solid var(--line);
+  border-radius: .62rem;
+  background: #321b35;
+  cursor: pointer;
+}
+.mode-option:has(:checked) { border-color: var(--pink); background: #522344; }
+.mode-option:has(:disabled) { cursor: default; }
+.mode-option input { flex: none; width: 1rem; height: 1rem; margin: 0; accent-color: var(--pink); }
+.mode-option strong, .mode-option small { display: block; line-height: 1.25; }
+.mode-option strong { font-size: .91rem; font-weight: 650; }
+.mode-option small { margin-top: .17rem; color: var(--muted); font-size: .75rem; }
 .stage-label {
   display: flex;
   align-items: center;
@@ -206,12 +234,15 @@ h1 em { color: var(--pink); font-weight: 400; }
 }
 .heart { filter: drop-shadow(0 4px 0 #8d2a56) drop-shadow(0 0 22px #ff75ab7a); }
 .arena[data-state="ready"] .heart { animation: heartbeat 2.3s ease-in-out infinite; }
-.arena[data-state="playing"] .heart { width: clamp(3.25rem, 7vw, 4.2rem); }
+.arena[data-state="playing"] .heart { width: clamp(2.95rem, 6.5vw, 3.85rem); }
+.arena[data-state="playing"][data-mode="manso"] .heart { width: clamp(4.25rem, 11vw, 5.6rem); }
+.arena[data-mode="manso"] .heart-shape { filter: hue-rotate(22deg) saturate(.82) brightness(1.12); }
 .arena[data-state="playing"] .phrase { opacity: .55; }
 .keyboard-arrow { position: absolute; width: 40px; height: 40px; translate: -36px -3px; pointer-events: none; }
 @keyframes heartbeat { 0%, 100% { scale: 1; } 50% { scale: 1.08; } }
 
 .toolbar { min-height: 5rem; padding-block: .75rem; }
+.toolbar-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: .55rem; }
 #controls { margin: 0; color: var(--muted); font-size: .88rem; }
 .desktop-tip { display: flex; align-items: center; gap: .55rem; }
 .desktop-tip img { width: 1.25rem; height: 1.25rem; }
@@ -461,6 +492,9 @@ h1 em { color: var(--pink); font-weight: 400; }
 .mail-item[data-locked="true"], .mail-item:disabled:not([data-locked]) { background: #2b172f; color: var(--muted); }
 .mail-item[data-locked="true"] .envelope, .mail-item:disabled:not([data-locked]) .envelope { opacity: .56; }
 .mail-item[data-locked="true"] small { color: var(--muted); }
+.mail-extras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; margin-top: .55rem; }
+.mail-extras .mail-item { min-height: 3.5rem; }
+.mail-extras .mail-item:not(:disabled) { border-color: #cc966f; }
 
 .mail-dialog {
   width: min(100% - 1.5rem, 27rem);
@@ -495,6 +529,26 @@ h1 em { color: var(--pink); font-weight: 400; }
 .mail-close:hover { background: #754267; }
 .mail-letter { padding: .85rem 1rem 1rem; animation: unbox .45s ease-out both; }
 .mail-letter h2 { margin-bottom: .25rem; }
+.mail-letter .invite-hint { margin-top: .5rem; font: .76rem/1.35 system-ui, sans-serif; }
+.invite-options { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .8rem; }
+.invite-option {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: .35rem .6rem;
+  border: 1px solid #b97d94;
+  border-radius: .45rem;
+  background: #fff8f1;
+  color: #56213f;
+  font: 600 .82rem/1.25 system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+.invite-option:hover { background: #ffdce9; }
+.invite-option:focus-visible { outline: 2px solid #7c3658; outline-offset: 2px; }
+#read-note { margin-top: .7rem; }
+.postcard-letter { border: 3px double #c9849a; background: #fff0e7; }
+.postcard-letter p + p { margin-top: .4rem; }
 
 .confetti { z-index: 2; overflow: hidden; }
 .particle {
@@ -530,6 +584,11 @@ footer span { padding-inline: .35rem; font-style: normal; }
   .scores dd { font-size: .88rem; }
   .orbit i { width: 51%; }
   .action { padding-inline: .7rem; font-size: .82rem; }
+  .difficulty { padding-inline: .55rem; }
+  .difficulty legend { padding-inline: .2rem; }
+  .mode-option { padding-inline: .42rem; gap: .36rem; }
+  .mode-option input { width: .9rem; height: .9rem; }
+  .mode-option strong { font-size: .82rem; }
   #controls { font-size: .8rem; }
 }
 @media (pointer: coarse) {

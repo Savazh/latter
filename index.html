@@ -8,8 +8,8 @@
   <meta name="description" content="Pegue o coração e abra três envelopes do Correio da Saudade.">
   <title>Latter • Pega esse coração!</title>
   <link rel="icon" href="./assets/flecha.png">
-  <link rel="stylesheet" href="./style.css?v=3">
-  <script src="./game.js?v=4" defer></script>
+  <link rel="stylesheet" href="./style.css?v=4">
+  <script src="./game.js?v=5" defer></script>
 </head>
 <body>
   <main class="shell">
@@ -24,6 +24,17 @@
     </section>
 
     <section class="game" aria-label="Jogo do coração">
+      <fieldset class="difficulty" id="difficulty">
+        <legend>Qual coração você vai pegar?</legend>
+        <label class="mode-option">
+          <input type="radio" name="difficulty" value="manso">
+          <span><strong>Coração Manso</strong><small>Devagarinho · Bilhetinho</small></span>
+        </label>
+        <label class="mode-option">
+          <input type="radio" name="difficulty" value="fugitivo" checked>
+          <span><strong>Coração Fugitivo</strong><small>Imprevisível · Presente especial</small></span>
+        </label>
+      </fieldset>
       <div class="scoreboard">
         <div class="stage-label"><span class="status-light" aria-hidden="true"></span><span id="stage-label">Pronta, lindinha?</span></div>
         <dl class="scores">
@@ -32,7 +43,7 @@
           <div><dt>Recorde</dt><dd id="record">—</dd></div>
         </dl>
       </div>
-      <div class="arena" id="arena" data-state="ready" role="group" aria-label="Área do jogo" aria-describedby="controls">
+      <div class="arena" id="arena" data-state="ready" data-mode="fugitivo" role="group" aria-label="Área do jogo" aria-describedby="controls">
         <div class="orbit" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="decor" aria-hidden="true">
           <span class="corner tl"></span><span class="corner tr"></span>
@@ -61,7 +72,7 @@
               <span class="envelope envelope-large" aria-hidden="true"></span>
               <span>Abrir envelope</span>
             </button>
-            <button class="prize-action gift" id="gift" type="button" aria-controls="gate">
+            <button class="prize-action gift" id="gift" type="button" aria-controls="gate" hidden>
               <span class="gift-box" aria-hidden="true"><i class="gift-bow"></i><i class="gift-lid"></i></span>
               <span>Abrir o presente</span>
             </button>
@@ -96,9 +107,12 @@
 
       <div class="toolbar">
         <p id="controls"><span class="desktop-tip"><img src="./assets/flecha.png" alt=""> Clique no coração. No teclado, use as setas e o espaço.</span><span class="touch-tip">Toque no coração antes que ele fuja.</span></p>
-        <button class="action" id="start" type="button"><span aria-hidden="true">✦</span> Começar o jogo</button>
-        <button class="action action-secondary" id="assist" type="button" hidden>Quer uma ajudinha?</button>
-        <button class="action" id="replay" type="button" hidden><span aria-hidden="true">↻</span> Jogar de novo</button>
+        <div class="toolbar-actions">
+          <button class="action" id="start" type="button"><span aria-hidden="true">✦</span> Começar o jogo</button>
+          <button class="action action-secondary" id="assist" type="button" hidden>Quer uma ajudinha?</button>
+          <button class="action action-secondary" id="stop" type="button" hidden>Trocar de coração</button>
+          <button class="action" id="replay" type="button" hidden><span aria-hidden="true">↻</span> Jogar de novo</button>
+        </div>
       </div>
     </section>
 
@@ -112,6 +126,14 @@
         <li><button class="mail-item" type="button" aria-controls="mail-dialog" disabled><span class="envelope" aria-hidden="true"></span><span>Um recado</span><small>Selado</small></button></li>
         <li><button class="mail-item" type="button" aria-controls="mail-dialog" disabled><span class="envelope" aria-hidden="true"></span><span>Um convite</span><small>Selado</small></button></li>
       </ul>
+      <div class="mail-extras">
+        <button class="mail-item" id="postcard" type="button" aria-controls="mail-dialog" disabled>
+          <span>Cartão-postal</span><small id="postcard-status">Leia os três envelopes</small>
+        </button>
+        <button class="mail-item" id="grand-gift" type="button" aria-controls="gate" disabled>
+          <span>Presente especial</span><small id="gift-status">Pegue o Coração Fugitivo</small>
+        </button>
+      </div>
     </section>
 
     <dialog class="mail-dialog" id="mail-dialog" aria-labelledby="mail-title-1">
@@ -124,13 +146,26 @@
         </article>
         <article class="letter mail-letter" hidden>
           <h2 id="mail-title-2" tabindex="-1">Um recadinho</h2>
-          <p>Oi, meu bem. Só passei pra te dizer que até um dia comum fica mais gostoso quando tô com você. Um beijo.</p>
+          <p id="mail-voice-text">Tudo bem, amor? Só passei pra te dizer que até um dia comum fica mais gostoso quando tô com você. Um beijo.</p>
+          <button class="invite-option" id="read-note" type="button" hidden>Ouvir a leitura</button>
         </article>
         <article class="letter mail-letter" hidden>
-          <h2 id="mail-title-3" tabindex="-1">Café comigo?</h2>
-          <p>Que tal um café e um passeio sem pressa? Você escolhe o dia. Eu quero ouvir como foi a sua semana e te ver sorrir de perto.</p>
+          <h2 id="mail-title-3" tabindex="-1">Bora marcar?</h2>
+          <p>Você escolhe o programa e o dia. Eu quero ouvir como foi a sua semana e te ver sorrir de perto.</p>
+          <div class="invite-options" aria-label="Responder no WhatsApp">
+            <a class="invite-option" href="https://wa.me/?text=Topo%20um%20caf%C3%A9%20com%20voc%C3%AA.%20Que%20dia%20fica%20bom%3F" target="_blank" rel="noopener noreferrer">Café</a>
+            <a class="invite-option" href="https://wa.me/?text=Bora%20ver%20o%20p%C3%B4r%20do%20sol%20juntos%3F" target="_blank" rel="noopener noreferrer">Passeio ao pôr do sol</a>
+            <a class="invite-option" href="https://wa.me/?text=Deixa%20comigo%2C%20eu%20tenho%20uma%20ideia%20pro%20nosso%20encontro%21" target="_blank" rel="noopener noreferrer">Eu escolho</a>
+          </div>
+          <p class="invite-hint">Escolha uma opção pra responder no WhatsApp.</p>
+        </article>
+        <article class="letter mail-letter postcard-letter" hidden>
+          <h2 id="mail-title-postcard" tabindex="-1">Um pedacinho de nós</h2>
+          <p>Naquela foto em que a gente tá deitado, o meu detalhe favorito é como a gente ri sem nem olhar direito pra câmera.</p>
+          <p>Quero guardar mais momentos assim com você.</p>
         </article>
         <button class="action" id="mail-next" type="button">Caçar o próximo coração</button>
+        <button class="action" id="mail-postcard" type="button" hidden>Ler o cartão-postal</button>
       </div>
     </dialog>
 
