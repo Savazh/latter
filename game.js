@@ -670,14 +670,15 @@ function setupSnow() {
   }
 
   const flakes = document.createDocumentFragment();
-  for (let index = 0; index < 26; index += 1) {
+  for (let index = 0; index < 36; index += 1) {
     const flake = document.createElement('span');
-    const duration = 10 + (index * 7 % 13);
-    flake.className = 'snowflake';
-    flake.textContent = index % 3 === 0 ? '❄' : '•';
+    const near = index % 3 === 0;
+    const duration = (near ? 8 : 14) + (index * 7 % 11);
+    flake.className = near ? 'snowflake snowflake-near' : 'snowflake';
+    flake.textContent = near ? '❄︎' : '•';
     flake.style.setProperty('--snow-left', `${(index * 31 + 3) % 100}%`);
-    flake.style.setProperty('--snow-size', `${.48 + (index % 5) * .14}rem`);
-    flake.style.setProperty('--snow-opacity', String(.27 + (index % 4) * .11));
+    flake.style.setProperty('--snow-size', `${near ? .85 + (index % 5) * .13 : .36 + (index % 5) * .09}rem`);
+    flake.style.setProperty('--snow-opacity', String((near ? .37 : .23) + (index % 4) * .08));
     flake.style.setProperty('--snow-duration', `${duration}s`);
     flake.style.setProperty('--snow-delay', `${-(index * 2.7 % duration)}s`);
     flake.style.setProperty('--snow-drift', `${(index % 5 - 2) * 1.7}rem`);
