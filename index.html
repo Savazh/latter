@@ -4,23 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#1b1021">
-  <meta name="description" content="Pegue o coração e abra três envelopes do Correio da Saudade.">
-  <title>Latter • Pega esse coração!</title>
+  <meta name="theme-color" content="#111630">
+  <meta name="description" content="Feliz 2026! Pegue o coração e abra os envelopes de Ano-Novo do Correio da Saudade.">
+  <title>Latter • Feliz 2026!</title>
   <link rel="icon" href="./assets/flecha.png">
-  <link rel="stylesheet" href="./style.css?v=4">
-  <script src="./game.js?v=5" defer></script>
+  <link rel="stylesheet" href="./style.css?v=5">
+  <script src="./game.js?v=6" defer></script>
 </head>
 <body>
+  <div class="snowfall" id="snowfall" aria-hidden="true" hidden></div>
   <main class="shell">
     <header class="masthead">
       <span class="wordmark"><span class="stamp" aria-hidden="true">♥</span> latter</span>
-      <span class="dedication">Pra você, meu bem <span aria-hidden="true">✦</span></span>
+      <label class="snow-control" id="snow-control" hidden><input id="snow-toggle" type="checkbox"> Neve</label>
     </header>
 
     <section class="intro" aria-labelledby="title">
+      <p class="new-year"><span aria-hidden="true">✦</span> Feliz 2026! <span aria-hidden="true">✦</span></p>
       <h1 id="title">Pega esse <em>coração!</em></h1>
-      <p>Pegue o coração pra liberar três envelopes.</p>
+      <p>Pegue o coração e abra os envelopes da virada.</p>
     </section>
 
     <section class="game" aria-label="Jogo do coração">
@@ -51,9 +53,9 @@
           <span class="spark s1">✦</span><span class="spark s2">✧</span><span class="spark s3">✦</span>
           <span class="spark s4">✧</span><span class="spark s5">✦</span><span class="spark s6">✧</span>
           <span class="phrase p1">que saudade</span>
-          <span class="phrase p2">sorriso lindo</span>
-          <span class="phrase p3">cheirinho bom</span>
-          <span class="phrase p4">um xodó</span>
+          <span class="phrase p2">contagem regressiva</span>
+          <span class="phrase p3">um brinde</span>
+          <span class="phrase p4">feliz ano novo</span>
         </div>
 
         <button class="heart" id="heart" type="button" aria-label="Pegar o coração" tabindex="-1" disabled>
@@ -98,9 +100,9 @@
             <figure><img id="photo-2" width="960" height="1280" alt="Nós dois abraçados e sorrindo à noite"><figcaption>Nossas risadas</figcaption></figure>
           </div>
           <div class="letter">
-            <h2 id="reveal-title" tabindex="-1">Oi, meu bem.</h2>
+            <h2 id="reveal-title" tabindex="-1">Feliz 2026, meu bem.</h2>
             <p>Gosto do seu jeito, das nossas risadas e de como o tempo passa voando quando tô com você.</p>
-            <p>Um beijo.</p>
+            <p>Que venham mais risadas, fotos e abraços apertados. Um beijo.</p>
           </div>
         </section>
       </div>
@@ -128,7 +130,7 @@
       </ul>
       <div class="mail-extras">
         <button class="mail-item" id="postcard" type="button" aria-controls="mail-dialog" disabled>
-          <span>Cartão-postal</span><small id="postcard-status">Leia os três envelopes</small>
+          <span>Cartão da virada</span><small id="postcard-status">Leia os três envelopes</small>
         </button>
         <button class="mail-item" id="grand-gift" type="button" aria-controls="gate" disabled>
           <span>Presente especial</span><small id="gift-status">Pegue o Coração Fugitivo</small>
@@ -160,12 +162,12 @@
           <p class="invite-hint">Escolha uma opção pra responder no WhatsApp.</p>
         </article>
         <article class="letter mail-letter postcard-letter" hidden>
-          <h2 id="mail-title-postcard" tabindex="-1">Um pedacinho de nós</h2>
+          <h2 id="mail-title-postcard" tabindex="-1">Um brinde a 2026</h2>
           <p>Naquela foto em que a gente tá deitado, o meu detalhe favorito é como a gente ri sem nem olhar direito pra câmera.</p>
-          <p>Quero guardar mais momentos assim com você.</p>
+          <p>Meu desejo pra 2026 é simples: ter mais dias assim com você. Que a gente ria muito e encontre mais motivos pra brindar.</p>
         </article>
         <button class="action" id="mail-next" type="button">Caçar o próximo coração</button>
-        <button class="action" id="mail-postcard" type="button" hidden>Ler o cartão-postal</button>
+        <button class="action" id="mail-postcard" type="button" hidden>Ler o cartão da virada</button>
       </div>
     </dialog>
 

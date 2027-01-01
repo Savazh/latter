@@ -1,11 +1,11 @@
 :root {
   color-scheme: dark;
-  --cream: #fff0e7;
-  --muted: #d5b6cd;
+  --cream: #fff4e6;
+  --muted: #d2c9e3;
   --pink: #ff94bd;
-  --gold: #ffd3a7;
-  --line: #633650;
-  --plum: #211025;
+  --gold: #ffdc9d;
+  --line: #514467;
+  --plum: #17182f;
   --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 
@@ -15,7 +15,9 @@
 body {
   margin: 0;
   min-height: 100svh;
-  background: radial-gradient(ellipse at 50% 7%, #47203a 0%, #241227 42%, #180e1e 78%);
+  background:
+    radial-gradient(ellipse at 50% 2%, #493353 0%, transparent 40rem),
+    linear-gradient(160deg, #171d39, #12162f 55%, #1e1935);
   color: var(--cream);
   font: 400 1rem/1.5 system-ui, sans-serif;
 }
@@ -50,14 +52,21 @@ button:focus-visible, input:focus-visible, .arena:focus-visible {
   color: var(--pink);
   font: 1rem/1 Georgia, serif;
 }
-.dedication {
-  display: flex;
-  gap: .6rem;
+.snow-control {
+  display: inline-flex;
   align-items: center;
-  color: var(--muted);
-  font: .83rem/1.2 var(--mono);
+  gap: .5rem;
+  min-height: 2.75rem;
+  padding: .35rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #18182dc9;
+  color: var(--cream);
+  font-size: .875rem;
+  cursor: pointer;
 }
-.dedication span, footer span { color: var(--gold); }
+.snow-control input { width: 1rem; height: 1rem; margin: 0; accent-color: var(--gold); }
+footer span { color: var(--gold); }
 
 .intro { text-align: center; padding: 2.3rem 0 1.9rem; }
 h1 {
@@ -68,11 +77,20 @@ h1 {
 }
 h1 em { color: var(--pink); font-weight: 400; }
 .intro p { margin: .75rem auto 0; color: var(--muted); }
+.intro .new-year {
+  margin: 0 0 .55rem;
+  color: var(--gold);
+  font-size: clamp(1rem, 2.4vw, 1.3rem);
+  font-weight: 650;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.new-year span { padding-inline: .35em; font-size: .75em; }
 
 .game {
   border: 1px solid var(--line);
   border-radius: 1.2rem;
-  background: #2b172f;
+  background: #231c38;
   box-shadow: 0 20px 75px #12081386, 0 0 45px #ff659f0a;
 }
 .scoreboard, .toolbar {
@@ -155,10 +173,10 @@ h1 em { color: var(--pink); font-weight: 400; }
   overflow: hidden;
   border-block: 1px solid var(--line);
   background:
-    radial-gradient(ellipse at 50% 52%, #9c39675c, transparent 61%),
-    linear-gradient(#eba1ce0e 1px, transparent 1px) center / 29px 29px,
-    linear-gradient(90deg, #eba1ce0e 1px, transparent 1px) center / 29px 29px,
-    radial-gradient(ellipse at center, #411e43, #221229 76%);
+    radial-gradient(ellipse at 15% 100%, #4c314b99, transparent 65%),
+    radial-gradient(ellipse at 80% 0%, #34446c95, transparent 60%),
+    radial-gradient(circle, #f7dcba50 1px, transparent 1.6px) 15px 12px / 65px 55px,
+    #151a32;
 }
 .arena[data-state="playing"], .arena[data-state="playing"] * {
   cursor: url("./assets/flecha.png") 36 3, crosshair;
@@ -280,7 +298,7 @@ h1 em { color: var(--pink); font-weight: 400; }
   gap: .42rem;
   padding: 1rem;
   text-align: center;
-  background: radial-gradient(ellipse at center, #4c2045ed, #261227f2 70%);
+  background: radial-gradient(ellipse at center, #4b2f54f5, #20172ff5 76%);
 }
 .prize h2, .gate h2 { margin: 0; color: var(--pink); font: italic clamp(1.7rem, 4vw, 2.7rem)/1.1 Georgia, serif; }
 .prize p, .reveal p { margin: 0; color: var(--muted); }
@@ -547,7 +565,11 @@ h1 em { color: var(--pink); font-weight: 400; }
 .invite-option:hover { background: #ffdce9; }
 .invite-option:focus-visible { outline: 2px solid #7c3658; outline-offset: 2px; }
 #read-note { margin-top: .7rem; }
-.postcard-letter { border: 3px double #c9849a; background: #fff0e7; }
+.postcard-letter {
+  border: 3px double #b97762;
+  background: radial-gradient(ellipse at top right, #ffebbc, #fff3e7 65%);
+}
+.postcard-letter h2 { color: #7d3c32; }
 .postcard-letter p + p { margin-top: .4rem; }
 
 .confetti { z-index: 2; overflow: hidden; }
@@ -598,4 +620,45 @@ footer span { padding-inline: .35rem; font-style: normal; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   .confetti { display: none; }
+}
+
+/* Decorative snow stays above the scenery and outside the input path. */
+.snowfall {
+  position: fixed;
+  z-index: 3;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.snowflake {
+  position: absolute;
+  top: -2rem;
+  left: var(--snow-left);
+  color: #e9f5ff;
+  opacity: var(--snow-opacity);
+  font: var(--snow-size)/1 system-ui, sans-serif;
+  animation: fall var(--snow-duration) linear var(--snow-delay) infinite;
+}
+@keyframes fall {
+  from { transform: translate3d(0, 0, 0) rotate(0deg); }
+  to { transform: translate3d(var(--snow-drift), calc(100vh + 4rem), 0) rotate(210deg); }
+}
+.particle.firework {
+  width: 1.4rem;
+  height: .16rem;
+  border-radius: 999px;
+  box-shadow: 0 0 .65rem var(--color);
+  animation-name: firework;
+}
+@keyframes firework {
+  0% { transform: translate(-50%, -50%) rotate(var(--angle)) scale(.2); opacity: 0; }
+  11% { opacity: 1; }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--angle)) scale(.55);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snowfall,
+  .snow-control { display: none; }
 }

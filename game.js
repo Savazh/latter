@@ -57,7 +57,7 @@ const catchMessages = [
   'Pronto, já arranjei outra desculpa pra te ver sorrir.',
   'Esse coração corre depressa, mas você pegou direitinho.',
 ];
-const colors = ['#ff83ab', '#ffcfe1', '#ffd89e', '#d997ff', '#fff2dd'];
+const colors = ['#ffe4a8', '#fff7df', '#ffc7df', '#c6dfff', '#ffbe76'];
 const recordKeys = { manso: 'latter-record-manso-v1', fugitivo: 'latter-record-v1' };
 const progressKey = 'latter-mail-v1';
 const progress = { delivered: 0, opened: 0, grand: false };
@@ -372,14 +372,15 @@ function slowHeart() {
   arena.focus({ preventScroll: true });
 }
 
-function celebrate(originX, originY) {
+function celebrate(originX, originY, fireworks = false) {
   if (reducedMotion.matches) return;
   const pieces = document.createDocumentFragment();
   for (let index = 0; index < 32; index += 1) {
     const particle = document.createElement('i');
     const angle = index * Math.PI / 16;
     const distance = 55 + Math.random() * 130;
-    particle.className = 'particle';
+    particle.className = fireworks ? 'particle firework' : 'particle';
+    if (fireworks) particle.style.setProperty('--angle', `${angle}rad`);
     particle.style.setProperty('--x', `${originX}px`);
     particle.style.setProperty('--y', `${originY}px`);
     particle.style.setProperty('--dx', `${Math.cos(angle) * distance}px`);
@@ -461,7 +462,7 @@ function catchHeart() {
   ].filter(Boolean).join(' ');
   prize.hidden = false;
   replay.hidden = false;
-  celebrate(x, y);
+  celebrate(x, y, wonGift);
   (hasNewMail ? newEnvelope : wonGift ? gift : replay).focus({ preventScroll: true });
 }
 
@@ -551,7 +552,7 @@ async function unlockGift(event) {
     replay.hidden = false;
     arena.dataset.state = 'revealed';
     stageLabel.textContent = 'Pra você, meu bem';
-    celebrate(arena.clientWidth / 2, arena.clientHeight / 2);
+    celebrate(arena.clientWidth / 2, arena.clientHeight / 2, true);
     revealTitle.focus({ preventScroll: true });
   } catch {
     unlockStatus.textContent = 'Não consegui abrir o presente agora. Tenta de novo em instantes.';
@@ -656,3 +657,44 @@ updateRecord();
 readProgress();
 updateMailbox();
 updateReadNote();
+
+function setupSnow() {
+  const snowfall = document.querySelector('#snowfall');
+  const control = document.querySelector('#snow-control');
+  const toggle = document.querySelector('#snow-toggle');
+  const snowKey = 'latter-snow-v1';
+  try {
+    toggle.checked = localStorage.getItem(snowKey) !== 'off';
+  } catch {
+    toggle.checked = true;
+  }
+
+  const flakes = document.createDocumentFragment();
+  for (let index = 0; index < 26; index += 1) {
+    const flake = document.createElement('span');
+    const duration = 10 + (index * 7 % 13);
+    flake.className = 'snowflake';
+    flake.textContent = index % 3 === 0 ? '❄' : '•';
+    flake.style.setProperty('--snow-left', `${(index * 31 + 3) % 100}%`);
+    flake.style.setProperty('--snow-size', `${.48 + (index % 5) * .14}rem`);
+    flake.style.setProperty('--snow-opacity', String(.27 + (index % 4) * .11));
+    flake.style.setProperty('--snow-duration', `${duration}s`);
+    flake.style.setProperty('--snow-delay', `${-(index * 2.7 % duration)}s`);
+    flake.style.setProperty('--snow-drift', `${(index % 5 - 2) * 1.7}rem`);
+    flakes.append(flake);
+  }
+  snowfall.append(flakes);
+
+  const showSnow = () => { snowfall.hidden = !toggle.checked; };
+  showSnow();
+  toggle.addEventListener('change', () => {
+    showSnow();
+    try {
+      localStorage.setItem(snowKey, toggle.checked ? 'on' : 'off');
+    } catch {
+      // The toggle still applies for this visit.
+    }
+  });
+  control.hidden = false;
+}
+setupSnow();
